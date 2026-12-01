@@ -34,7 +34,6 @@
     <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-   <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
     <link rel="icon" type="image/jpeg" href="./icon.jpg">
     <link rel="apple-touch-icon" href="./icon.jpg">
@@ -223,7 +222,7 @@
                         <i data-lucide="candlestick-chart" class="w-5 h-5 text-emerald-400"></i>
                         Dólar Comercial (USD / BRL)
                     </h3>
-                    <p id="chartSubtitle" class="text-xs text-slate-400 mt-1">Gráfico de velas interativo • Atualização automática a cada 30s</p>
+                    <p id="chartSubtitle" class="text-xs text-slate-400 mt-1">Gráfico de velas interativo • Atualização automática a cada 10s</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
@@ -240,11 +239,13 @@
                         </button>
                     </div>
 
-                    <!-- Seletor de Período (1D, 7D, 1M, 6M, 1A) -->
-                    <div class="flex items-center space-x-1 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
-                        <button onclick="updateChartTimeframe('1D')" id="btn-tf-1D" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">1D</button>
-                        <button onclick="updateChartTimeframe('7D')" id="btn-tf-7D" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">7D</button>
-                        <button onclick="updateChartTimeframe('1M')" id="btn-tf-1M" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">1M</button>
+                    <!-- Seletor de Velas / Período (15m, 1H, 4H, 1S, 1M, 6M, 1A) -->
+                    <div class="flex flex-wrap items-center gap-1 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
+                        <button onclick="updateChartTimeframe('15m')" id="btn-tf-15m" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">15m</button>
+                        <button onclick="updateChartTimeframe('1H')" id="btn-tf-1H" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">1H</button>
+                        <button onclick="updateChartTimeframe('4H')" id="btn-tf-4H" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">4H</button>
+                        <button onclick="updateChartTimeframe('1S')" id="btn-tf-1S" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">1S</button>
+                        <button onclick="updateChartTimeframe('1M')" id="btn-tf-1M" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">1M</button>
                         <button onclick="updateChartTimeframe('6M')" id="btn-tf-6M" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">6M</button>
                         <button onclick="updateChartTimeframe('1A')" id="btn-tf-1A" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">1A</button>
                     </div>

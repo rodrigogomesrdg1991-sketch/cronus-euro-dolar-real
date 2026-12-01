@@ -1,4 +1,4 @@
-const AUTO_REFRESH_MS = 30000; // 30 segundos
+const AUTO_REFRESH_MS = 10000; // 10 segundos
 
 let exchangeRatesCurrent = {
     USD: { BRL: 5.50, EUR: 0.90, BTC: 0.0000132, USD: 1.0 },
@@ -13,18 +13,85 @@ let volumeSeries = null;
 let chartResizeObserver = null;
 
 let currentAsset = 'USD'; // 'USD' | 'EUR' | 'BTC'
-let currentTimeframe = '1M'; // '1D' | '7D' | '1M' | '6M' | '1A'
+let currentTimeframe = '15m'; // '15m' | '1H' | '4H' | '1S' | '1M' | '6M' | '1A'
 let currentCandles = [];
 let isFetchingRates = false;
 let autoRefreshTimer = null;
 let chartRequestToken = 0;
 
+const TIMEFRAME_KEYS = ['15m', '1H', '4H', '1S', '1M', '6M', '1A'];
+
 const TIMEFRAME_CONFIG = {
-    '1D': { binanceInterval: '15m', binanceLimit: 96, awesomeDays: 1, showTime: true, label: 'Últimas 24 horas (velas 15m)' },
-    '7D': { binanceInterval: '2h', binanceLimit: 84, awesomeDays: 7, showTime: true, label: 'Últimos 7 dias (velas 2h)' },
-    '1M': { binanceInterval: '6h', binanceLimit: 120, awesomeDays: 30, showTime: false, label: 'Último mês (velas diárias / 6h)' },
-    '6M': { binanceInterval: '1d', binanceLimit: 180, awesomeDays: 180, showTime: false, label: 'Últimos 6 meses (velas diárias)' },
-    '1A': { binanceInterval: '1d', binanceLimit: 365, awesomeDays: 360, showTime: false, label: 'Último ano (velas diárias)' }
+    '15m': {
+        binanceInterval: '15m',
+        binanceLimit: 96,
+        awesomeDays: 1,
+        intraday: true,
+        showTime: true,
+        fallbackCount: 64,
+        fallbackStepSec: 900,
+        label: 'Velas de 15 minutos (últimas 24h)'
+    },
+    '1H': {
+        binanceInterval: '1h',
+        binanceLimit: 96,
+        awesomeDays: 4,
+        intraday: true,
+        showTime: true,
+        fallbackCount: 72,
+        fallbackStepSec: 3600,
+        label: 'Velas de 1 hora (últimos 4 dias)'
+    },
+    '4H': {
+        binanceInterval: '4h',
+        binanceLimit: 90,
+        awesomeDays: 15,
+        intraday: true,
+        showTime: true,
+        fallbackCount: 72,
+        fallbackStepSec: 14400,
+        label: 'Velas de 4 horas (últimos 15 dias)'
+    },
+    '1S': {
+        binanceInterval: '2h',
+        binanceLimit: 84,
+        awesomeDays: 7,
+        intraday: true,
+        showTime: true,
+        fallbackCount: 56,
+        fallbackStepSec: 7200,
+        label: 'Última semana (velas 2h)'
+    },
+    '1M': {
+        binanceInterval: '6h',
+        binanceLimit: 120,
+        awesomeDays: 30,
+        intraday: false,
+        showTime: false,
+        fallbackCount: 30,
+        fallbackStepSec: 86400,
+        label: 'Último mês (velas diárias / 6h)'
+    },
+    '6M': {
+        binanceInterval: '1d',
+        binanceLimit: 180,
+        awesomeDays: 180,
+        intraday: false,
+        showTime: false,
+        fallbackCount: 90,
+        fallbackStepSec: 86400,
+        label: 'Últimos 6 meses (velas diárias)'
+    },
+    '1A': {
+        binanceInterval: '1d',
+        binanceLimit: 365,
+        awesomeDays: 360,
+        intraday: false,
+        showTime: false,
+        fallbackCount: 120,
+        fallbackStepSec: 86400,
+        label: 'Último ano (velas diárias)'
+    }
 };
 
 const ASSET_META = {
@@ -297,7 +364,6 @@ async function fetchAwesomeDailyCandles(pair, days) {
         return ta - tb;
     });
 
-    // Agrupa por data YYYY-MM-DD (evita timestamps duplicados exigidos pelo Lightweight Charts)
     const byDate = new Map();
     for (const item of sorted) {
         const tsSec = Number(item.timestamp) > 1e12 ? Math.floor(Number(item.timestamp) / 1000) : Number(item.timestamp);
@@ -342,7 +408,6 @@ function alignToLiveSpot(candles, targetLiveRate) {
     if (!lastClose || lastClose <= 0) return candles;
 
     const factor = targetLiveRate / lastClose;
-    // Se a diferença for pequena (< 3%), ajusta suavemente para alinhar com a cotação comercial do cartão
     if (Math.abs(factor - 1) > 0.03) return candles;
 
     return candles.map((c) => ({
@@ -384,9 +449,10 @@ async function fetchEurSyntheticKlines(interval, limit) {
 }
 
 function buildFallbackCandles(asset, timeframe) {
+    const cfg = TIMEFRAME_CONFIG[timeframe] || TIMEFRAME_CONFIG['15m'];
     const baseRate = exchangeRatesCurrent[asset]?.BRL || 5.5;
-    const count = timeframe === '1D' ? 48 : timeframe === '7D' ? 56 : timeframe === '1M' ? 30 : timeframe === '6M' ? 90 : 120;
-    const stepSec = timeframe === '1D' ? 1800 : timeframe === '7D' ? 10800 : 86400;
+    const count = cfg.fallbackCount;
+    const stepSec = cfg.fallbackStepSec;
     const nowSec = Math.floor(Date.now() / 1000);
     const volatility = asset === 'BTC' ? 0.015 : 0.004;
 
@@ -424,7 +490,7 @@ async function fetchCandlesForSelection(asset, timeframe) {
     }
 
     if (asset === 'USD') {
-        if (timeframe === '1D' || timeframe === '7D') {
+        if (cfg.intraday) {
             try {
                 const klines = await fetchBinanceKlines('USDTBRL', cfg.binanceInterval, cfg.binanceLimit);
                 return alignToLiveSpot(klines, exchangeRatesCurrent.USD.BRL);
@@ -443,7 +509,7 @@ async function fetchCandlesForSelection(asset, timeframe) {
     }
 
     if (asset === 'EUR') {
-        if (timeframe === '1D' || timeframe === '7D') {
+        if (cfg.intraday) {
             try {
                 return await fetchEurSyntheticKlines(cfg.binanceInterval, cfg.binanceLimit);
             } catch (err) {
@@ -473,7 +539,7 @@ function updateChartHeaderAndButtons() {
         titleEl.innerHTML = `<i data-lucide="candlestick-chart" class="w-5 h-5 ${meta.colorClass}"></i> ${meta.name}`;
     }
     if (subtitleEl) {
-        subtitleEl.innerText = `${tfCfg.label} • Velas estilo Binance com atualização a cada 30s`;
+        subtitleEl.innerText = `${tfCfg.label} • Velas estilo Binance com atualização a cada 10s`;
     }
 
     ['USD', 'EUR', 'BTC'].forEach((asset) => {
@@ -486,7 +552,7 @@ function updateChartHeaderAndButtons() {
         }
     });
 
-    ['1D', '7D', '1M', '6M', '1A'].forEach((tf) => {
+    TIMEFRAME_KEYS.forEach((tf) => {
         const btn = document.getElementById(`btn-tf-${tf}`);
         if (!btn) return;
         if (tf === currentTimeframe) {
